@@ -39,6 +39,15 @@ for kod in HISSELER:
             # bugün hariç, önceki n günün en yükseği
             seviye = df["High"].rolling(n).max().shift(1)
             ustunde = df["Close"] > seviye
+
+            # kesintisiz üstte kapanışın başladığı ilk gün
+            kirilim_tarihi = None
+            if ustunde.iloc[-1]:
+                i = len(df) - 1
+                while i > 0 and ustunde.iloc[i - 1]:
+                    i -= 1
+                kirilim_tarihi = df.index[i].date().isoformat()
+
             sonuc[str(n)].append({
                 "hisse": kod,
                 "fiyat": round(fiyat, 2),
@@ -47,6 +56,7 @@ for kod in HISSELER:
                 "atr_yuzde": round(float(atr) / fiyat * 100, 2),
                 "kirildi": bool(ustunde.iloc[-1]),
                 "yeni": bool(ustunde.iloc[-1] and not ustunde.iloc[-2]),
+                "kirilim_tarihi": kirilim_tarihi,
                 "tarih": son_tarih.isoformat(),
                 "canli": bool(canli),
             })
@@ -56,6 +66,11 @@ for kod in HISSELER:
 
 if not sonuc["20"]:
     raise SystemExit("Hiç veri alınamadı, veri.json değiştirilmedi")
+
+# en yeni kırılan en üstte; aynı gün olanlar alfabetik, kırılmayanlar en altta
+for liste in sonuc.values():
+    liste.sort(key=lambda h: h["hisse"])
+    liste.sort(key=lambda h: h["kirilim_tarihi"] or "", reverse=True)
 
 with open("veri.json", "w", encoding="utf-8") as f:
     json.dump({"guncelleme": SIMDI.strftime("%d.%m.%Y %H:%M"),
