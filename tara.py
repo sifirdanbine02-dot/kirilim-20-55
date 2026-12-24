@@ -1,7 +1,4 @@
-import ast
 import json
-import re
-import urllib.request
 from datetime import datetime, time as dtime
 from zoneinfo import ZoneInfo
 
@@ -13,11 +10,9 @@ ATR_GUN = 20
 TZ = ZoneInfo("Europe/Istanbul")
 SIMDI = datetime.now(TZ)
 
-# Hisse listesi mevcut destek-direnc sitesinden alınır
-URL = "https://raw.githubusercontent.com/sifirdanbine02-dot/destek-direnc/main/tara.py"
-kaynak = urllib.request.urlopen(URL, timeout=30).read().decode("utf-8")
-liste = re.search(r"HISSELER\s*=\s*(\[.*?\])", kaynak, re.S).group(1)
-HISSELER = sorted(set(ast.literal_eval(liste)))
+# Hisse listesi hisseler.txt dosyasından okunur
+with open("hisseler.txt", encoding="utf-8-sig") as f:
+    HISSELER = sorted(set(f.read().upper().replace(",", " ").split()))
 
 sonuc = {str(n): [] for n in PERIYOTLAR}
 hatalar = []
@@ -27,6 +22,7 @@ for kod in HISSELER:
         df = bp.Ticker(kod).history(period="1y", interval="1d")
         df = df[["High", "Low", "Close"]].dropna()
         if len(df) < max(PERIYOTLAR) + 2:
+            print(kod, "yeterli veri yok, atlandı")
             continue
 
         onceki = df["Close"].shift(1)
